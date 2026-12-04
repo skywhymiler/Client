@@ -1,6 +1,6 @@
-//! Android entry point. `NativeActivity` loads this library and calls
-//! `android_main`, which reads the launch arguments from the app's files
-//! directory and runs the client there.
+// Android entry point. `NativeActivity` loads this library and calls
+// `android_main`, which reads the launch arguments from the app's files
+// directory and runs the client there.
 #![cfg(target_os = "android")]
 
 use pomme_client::{AndroidApp, LAUNCH_FILE, LaunchArgs, Platform};
@@ -13,8 +13,16 @@ fn android_main(app: AndroidApp) {
     let files = app
         .internal_data_path()
         .expect("the app has no internal files directory");
+    let launch_path = files.join(LAUNCH_FILE);
+    if std::fs::read_to_string(&launch_path)
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true)
+    {
+        let _ = std::fs::create_dir_all(&files);
+        let _ = std::fs::write(&launch_path, "--version 1.20.1 --username Skywhymiler\n");
+    }
     pomme_client::run(
-        LaunchArgs::from_file(&files.join(LAUNCH_FILE)),
+        LaunchArgs::from_file(&launch_path),
         Platform {
             data_root: Some(files.to_path_buf()),
             android_app: app,
