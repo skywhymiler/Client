@@ -20,27 +20,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
       - uses: android-actions/setup-android@v3
-      - name: Install NDK
+      - name: Install Android NDK and CMake
         run: |
           yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> $GITHUB_PATH
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-ndk,just
       - name: Build APK
-        run: |
-          if [ -f pomme-android/build.sh ]; then
-            (cd pomme-android && chmod +x build.sh && ./build.sh)
-          elif [ -f pomme-android/justfile ]; then
-            (cd pomme-android && just)
-          elif [ -f pomme-android/gradlew ]; then
-            (cd pomme-android && chmod +x gradlew && ./gradlew assembleRelease)
-          else
-            ls -la pomme-android && cat pomme-android/README.md 2>/dev/null || true
-            exit 1
-          fi
+        run: just android-build
       - uses: actions/upload-artifact@v4
         with:
           name: pomme-arm64-apk
