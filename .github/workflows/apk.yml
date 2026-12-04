@@ -1,0 +1,48 @@
+name: Build Android APK
+on:
+  push:
+  workflow_dispatch:
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_JOBS: 2
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Install NDK
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> $GITHUB_ENV
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk,just
+      - name: Build APK
+        run: |
+          if [ -f pomme-android/build.sh ]; then
+            (cd pomme-android && chmod +x build.sh && ./build.sh)
+          elif [ -f pomme-android/justfile ]; then
+            (cd pomme-android && just)
+          elif [ -f pomme-android/gradlew ]; then
+            (cd pomme-android && chmod +x gradlew && ./gradlew assembleRelease)
+          else
+            ls -la pomme-android && cat pomme-android/README.md 2>/dev/null || true
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pomme-arm64-apk
+          path: "**/*.apk"
+          if-no-files-found: error
