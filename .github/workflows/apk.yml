@@ -39,7 +39,7 @@ jobs:
       - name: Build APK
         run: |
           chmod +x pomme-android/gradlew || true
-          just android-build
+          rm -rf target/openal-soft && just android-build
       - uses: actions/upload-artifact@v4
         with:
           name: pomme-arm64-apk
