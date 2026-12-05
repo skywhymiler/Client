@@ -110,7 +110,7 @@ pub fn run(args: LaunchArgs, platform: Platform) {
     #[cfg(feature = "cpu-bench")]
     if args.cpu_bench.is_some() || args.mesh_hash {
         let version = args.version.as_deref().unwrap_or(NATIVE.name);
-        let data_dirs = args.data_dirs(version);
+        let data_dirs = args.data_dirs(NATIVE.name);
         std::process::exit(match &args.cpu_bench {
             Some(filter) => cpu_bench::run(version, &data_dirs, filter.as_deref()),
             None => cpu_bench::mesh_hash(version, &data_dirs),
@@ -145,7 +145,7 @@ pub fn run(args: LaunchArgs, platform: Platform) {
         }
     }
 
-    let data_dirs = args.data_dirs(version);
+    let data_dirs = args.data_dirs(NATIVE.name);
 
     let log_dir = data_dirs.game_dir.join("logs");
     std::fs::create_dir_all(&log_dir).unwrap();
